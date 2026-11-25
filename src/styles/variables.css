@@ -1,0 +1,43 @@
+:root {
+  /* Color Palette - PohwatesHub Design System */
+  --color-bg-page: #ECFEEF;
+  --color-bg-hero: #DBEDDE;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-input: #EDF8EF;
+  --color-bg-subtle: #E6F4E8;
+  --color-icon-bg: #B9EFCB;
+
+  --color-primary: #244D31;
+  --color-primary-hover: #1B3B25;
+  --color-primary-light: #E2F3E5;
+
+  --color-accent-peach: #F9D8BD;
+  --color-accent-peach-text: #8C4A19;
+  --color-accent-orange: #F3AF74;
+  --color-accent-brown: #9E4716;
+
+  --color-danger-bg: #FDE2E1;
+  --color-danger-text: #C53030;
+  --color-grey-btn: #D9D9D9;
+  --color-placeholder: #D6D6D6;
+
+  --color-text-main: #18221B;
+  --color-text-muted: #546358;
+  --color-border: #CFE3D3;
+
+  /* Typography */
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 4px 16px rgba(24, 34, 27, 0.05);
+  --shadow-nav: 0 2px 10px rgba(24, 34, 27, 0.06);
+
+  /* Layout Desktop-First (min-width 1280px) */
+  --container-max: 1240px;
+  --navbar-height: 76px;
+  --sidebar-width: 250px;
+}

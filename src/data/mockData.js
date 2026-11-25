@@ -1,0 +1,126 @@
+export const DUSUN_LIST = [
+  'Dusun Pohwates',
+  'Dusun Kenting',
+  'Dusun Clingur',
+  'Dusun Wirosobo',
+];
+
+export const INITIAL_CATEGORIES = [
+  { id: 1, nama: 'Kuliner', icon: 'utensils' },
+  { id: 2, nama: 'Perdagangan', icon: 'store' },
+  { id: 3, nama: 'Kerajinan', icon: 'sparkles' },
+  { id: 4, nama: 'Busana', icon: 'shirt' },
+  { id: 5, nama: 'Jasa', icon: 'wrench' },
+  { id: 6, nama: 'Pertanian', icon: 'sprout' },
+  { id: 7, nama: 'Peternakan', icon: 'leaf' },
+];
+
+export const INITIAL_UMKM = [
+  {
+    id: 1,
+    userId: 2,
+    namaUsaha: 'Toko Bangunan Berkah',
+    kategori: 'Perdagangan',
+    deskripsi:
+      'Menyediakan berbagai kebutuhan bahan bangunan dan perlengkapan konstruksi, mulai dari semen, pasir, batu bata, besi, cat, hingga peralatan pertukangan. Melayani pembelian eceran maupun grosir untuk memenuhi kebutuhan pembangunan dan renovasi rumah warga.',
+    pemilik: 'Siti Sundari',
+    nomorWa: '081122334455',
+    dusun: 'Dusun Wirosobo',
+    alamatLengkap: 'Jl. Raya Wirosobo, Kec. Kepohbaru, Kab. Bojonegoro, Jawa Timur 62194',
+    latitude: '-7.21894',
+    longitude: '112.04918',
+    fotoUrl: '',
+    status: 'Aktif',
+  },
+  {
+    id: 2,
+    userId: 3,
+    namaUsaha: 'Warung Kuliner Bu Sri',
+    kategori: 'Kuliner',
+    deskripsi:
+      'Menyajikan aneka masakan tradisional khas Bojonegoro, nasi pecel pincuk, rawon, dan jajanan pasar segar setiap pagi untuk warga sekitar dan pengunjung desa.',
+    pemilik: 'Sri Wahyuni',
+    nomorWa: '081234567890',
+    dusun: 'Dusun Pohwates',
+    alamatLengkap: 'Jl. Poros Desa Pohwates RT 02/RW 01, Kec. Kepohbaru, Bojonegoro',
+    latitude: '-7.21650',
+    longitude: '112.04720',
+    fotoUrl: '',
+    status: 'Aktif',
+  },
+  {
+    id: 3,
+    userId: 4,
+    namaUsaha: 'Anyaman Bambu Kenting',
+    kategori: 'Kerajinan',
+    deskripsi:
+      'Produksi kerajinan tangan berbahan bambu lokal seperti besek hantaran, tampah, tudung saji, dan dekorasi rumah ramah lingkungan.',
+    pemilik: 'Ahmad Fauzi',
+    nomorWa: '085611223344',
+    dusun: 'Dusun Kenting',
+    alamatLengkap: 'Dusun Kenting RT 04/RW 02, Desa Pohwates, Kec. Kepohbaru',
+    latitude: '-7.22010',
+    longitude: '112.05100',
+    fotoUrl: '',
+    status: 'Aktif',
+  },
+  {
+    id: 4,
+    userId: 5,
+    namaUsaha: 'Konveksi & Jahit Clingur',
+    kategori: 'Busana',
+    deskripsi:
+      'Menerima pesanan seragam sekolah, seragam komunitas, kebaya, serta permak pakaian dengan hasil jahitan rapi dan tepat waktu.',
+    pemilik: 'Nurul Hidayah',
+    nomorWa: '082233445566',
+    dusun: 'Dusun Clingur',
+    alamatLengkap: 'Dusun Clingur RT 01/RW 03, Desa Pohwates, Kec. Kepohbaru',
+    latitude: '-7.21780',
+    longitude: '112.04590',
+    fotoUrl: '',
+    status: 'Aktif',
+  },
+  {
+    id: 5,
+    userId: 6,
+    namaUsaha: 'Bengkel Motor Jaya',
+    kategori: 'Jasa',
+    deskripsi:
+      'Layanan servis rutin sepeda motor, ganti oli, tambal ban tubeless, serta penyediaan suku cadang asli.',
+    pemilik: 'Budi Santoso',
+    nomorWa: '087788990011',
+    dusun: 'Dusun Pohwates',
+    alamatLengkap: 'Jl. Raya Pohwates No. 18, Kec. Kepohbaru, Bojonegoro',
+    latitude: '-7.21590',
+    longitude: '112.04810',
+    fotoUrl: '',
+    status: 'Verifikasi',
+  },
+  {
+    id: 6,
+    userId: 7,
+    namaUsaha: 'Kripik Tempe Pohwates',
+    kategori: 'Kuliner',
+    deskripsi:
+      'Olahan kripik tempe renyah dengan bumbu rempah pilihan tanpa bahan pengawet, cocok sebagai oleh-oleh khas Desa Pohwates.',
+    pemilik: 'Rina Marlina',
+    nomorWa: '081344556677',
+    dusun: 'Dusun Wirosobo',
+    alamatLengkap: 'Dusun Wirosobo RT 03/RW 01, Desa Pohwates, Kec. Kepohbaru',
+    latitude: '-7.21940',
+    longitude: '112.05020',
+    fotoUrl: '',
+    status: 'Verifikasi',
+  },
+];
+
+export const INITIAL_MESSAGES = [
+  {
+    id: 1,
+    nama: 'Gita',
+    email: 'gita@gmail.com',
+    pesan: 'Halo admin, saya ingin menanyakan syarat pendaftaran UMKM baru untuk usaha katering rumahan di Dusun Kenting.',
+    archived: false,
+    createdAt: '2026-11-24',
+  },
+];
