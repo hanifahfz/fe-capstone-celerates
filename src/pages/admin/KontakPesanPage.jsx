@@ -12,6 +12,7 @@ export default function KontakPesanPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedMsg, setSelectedMsg] = useState(null);
+  const [archivingId, setArchivingId] = useState(null);
   const itemsPerPage = 5;
 
   const activeMessages = messages.filter((m) => !m.archived);
@@ -20,16 +21,26 @@ export default function KontakPesanPage() {
     currentPage * itemsPerPage
   );
 
-  const handleArchive = (id) => {
-    archiveMessage(id);
-    showToast('Pesan berhasil diarsipkan.');
+  const handleArchive = async (id) => {
+    setArchivingId(id);
+    try {
+      await archiveMessage(id);
+      showToast('Pesan berhasil diarsipkan.');
+      if (paginated.length === 1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal mengarsipkan pesan.', 'error');
+    } finally {
+      setArchivingId(null);
+    }
   };
 
   return (
-    <div>
+    <div style={{ width: '100%', minWidth: 0 }}>
       <h1
         style={{
-          fontSize: '28px',
+          fontSize: 'clamp(22px, 3vw, 28px)',
           fontWeight: 800,
           color: 'var(--color-primary)',
           marginBottom: '24px',
@@ -42,11 +53,11 @@ export default function KontakPesanPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th style={{ width: '70px' }}>No</th>
+              <th style={{ width: '64px' }}>No</th>
               <th>Nama</th>
               <th>Email</th>
               <th>Isi Pesan</th>
-              <th style={{ textAlign: 'right', paddingRight: '32px' }}>Aksi</th>
+              <th style={{ textAlign: 'right', paddingRight: '24px' }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -57,33 +68,46 @@ export default function KontakPesanPage() {
                 </td>
               </tr>
             ) : (
-              paginated.map((msg, idx) => (
-                <tr key={msg.id}>
-                  <td>{String((currentPage - 1) * itemsPerPage + idx + 1).padStart(2, '0')}</td>
-                  <td>{msg.nama}</td>
-                  <td>{msg.email}</td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMsg(msg)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        fontSize: '14px',
-                      }}
-                    >
-                      {msg.pesan.length > 48 ? `${msg.pesan.slice(0, 48)}...` : msg.pesan}
-                    </button>
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <Button variant="soft" size="sm" onClick={() => handleArchive(msg.id)}>
-                      <Archive size={15} /> Archive
-                    </Button>
-                  </td>
-                </tr>
-              ))
+              paginated.map((msg, idx) => {
+                const isiPesan = msg.pesan || '';
+                const isArchiving = String(archivingId) === String(msg.id);
+
+                return (
+                  <tr key={msg.id}>
+                    <td>{String((currentPage - 1) * itemsPerPage + idx + 1).padStart(2, '0')}</td>
+                    <td style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{msg.nama}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{msg.email}</td>
+                    <td style={{ minWidth: '180px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMsg(msg)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          fontSize: '14px',
+                          color: 'inherit',
+                        }}
+                      >
+                        {isiPesan.length > 48 ? `${isiPesan.slice(0, 48)}...` : isiPesan}
+                      </button>
+                    </td>
+                    <td>
+                      <div className="table-actions">
+                        <Button
+                          variant="soft"
+                          size="sm"
+                          disabled={isArchiving}
+                          onClick={() => handleArchive(msg.id)}
+                        >
+                          <Archive size={15} /> {isArchiving ? 'Mengarsipkan...' : 'Archive'}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -102,10 +126,10 @@ export default function KontakPesanPage() {
         onClose={() => setSelectedMsg(null)}
         title={`Pesan dari ${selectedMsg?.nama}`}
       >
-        <p style={{ fontSize: '13px', color: '#546358', marginBottom: '12px' }}>
+        <p style={{ fontSize: '13px', color: '#546358', marginBottom: '12px', wordBreak: 'break-word' }}>
           Email: {selectedMsg?.email}
         </p>
-        <p style={{ fontSize: '14px', lineHeight: 1.6, marginBottom: '20px' }}>
+        <p style={{ fontSize: '14px', lineHeight: 1.6, marginBottom: '20px', wordBreak: 'break-word' }}>
           {selectedMsg?.pesan}
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

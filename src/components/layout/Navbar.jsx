@@ -1,29 +1,27 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { User, Store, PlusCircle, LogOut } from 'lucide-react';
+import { User, Store, PlusCircle, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
+import logo from '../../assets/logo.png';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { umkmList } = useData();
+  const { myUmkm } = useData();
   const { showToast } = useToast();
   const navigate = useNavigate();
+
   const [openMenu, setOpenMenu] = useState(false);
+  const [openMobileNav, setOpenMobileNav] = useState(false);
 
   const isAdmin = user?.role === 'admin';
-
-  // Cek apakah user biasa sudah punya UMKM
-  const hasUmkm =
-    user?.role === 'user' &&
-    umkmList.some(
-      (item) => Number(item.userId) === Number(user.id) || item.pemilik === user.nama
-    );
+  const hasUmkm = user?.role === 'user' && Boolean(myUmkm);
 
   const handleLogout = () => {
     logout();
     setOpenMenu(false);
+    setOpenMobileNav(false);
     showToast('Berhasil keluar dari akun.');
     navigate('/login');
   };
@@ -31,12 +29,20 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to={isAdmin ? '/admin/dashboard' : '/'} className="brand-link">
-          <div className="brand-avatar">PH</div>
+        <Link
+          to={isAdmin ? '/admin/dashboard' : '/'}
+          className="brand-link"
+          onClick={() => setOpenMobileNav(false)}
+        >
+          <img
+            src={logo}
+            alt="Logo PohwatesHub"
+            style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }}
+          />
           <span>PohwatesHub</span>
         </Link>
 
-        {/* Sembunyikan menu navbar user jika sedang login sebagai Admin */}
+        {/* Menu Navigasi Desktop (Non-Admin) */}
         {!isAdmin && (
           <nav className="nav-links">
             <NavLink to="/" end className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
@@ -54,9 +60,9 @@ export default function Navbar() {
           </nav>
         )}
 
-        <div>
+        <div className="navbar-actions">
           {!user ? (
-            <Link to="/login" className="btn btn-primary">
+            <Link to="/login" className="btn btn-primary btn-sm">
               Login
             </Link>
           ) : (
@@ -64,9 +70,12 @@ export default function Navbar() {
               <button
                 type="button"
                 className="user-pill-btn"
-                onClick={() => setOpenMenu((prev) => !prev)}
+                onClick={() => {
+                  setOpenMenu((prev) => !prev);
+                  setOpenMobileNav(false);
+                }}
               >
-                <div className="brand-avatar" style={{ width: 38, height: 38 }}>
+                <div className="brand-avatar" style={{ width: 36, height: 36 }}>
                   {user.avatarUrl ? (
                     <img
                       src={user.avatarUrl}
@@ -77,7 +86,7 @@ export default function Navbar() {
                     user.nama?.charAt(0).toUpperCase()
                   )}
                 </div>
-                <span>{isAdmin ? 'Admin' : user.nama}</span>
+                <span className="user-pill-name">{isAdmin ? 'Admin' : user.nama}</span>
               </button>
 
               {openMenu && (
@@ -116,8 +125,58 @@ export default function Navbar() {
               )}
             </div>
           )}
+
+          {/* Tombol Hamburger Mobile (Non-Admin) */}
+          {!isAdmin && (
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label="Buka Menu Navigasi"
+              onClick={() => {
+                setOpenMobileNav((prev) => !prev);
+                setOpenMenu(false);
+              }}
+            >
+              {openMobileNav ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Drawer Navigasi Mobile */}
+      {!isAdmin && openMobileNav && (
+        <nav className="mobile-nav-drawer">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setOpenMobileNav(false)}
+          >
+            Beranda
+          </NavLink>
+          <NavLink
+            to="/umkm"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setOpenMobileNav(false)}
+          >
+            UMKM
+          </NavLink>
+          <NavLink
+            to="/tentang"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setOpenMobileNav(false)}
+          >
+            Tentang
+          </NavLink>
+          <NavLink
+            to="/kontak"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setOpenMobileNav(false)}
+          >
+            Kontak
+          </NavLink>
+        </nav>
+      )}
     </header>
   );
 }

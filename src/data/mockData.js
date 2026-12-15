@@ -1,9 +1,4 @@
-export const DUSUN_LIST = [
-  'Dusun Pohwates',
-  'Dusun Kenting',
-  'Dusun Clingur',
-  'Dusun Wirosobo',
-];
+export const DUSUN_LIST = ['Pohwates', 'Kenting', 'Clingur', 'Wirosobo'];
 
 export const INITIAL_CATEGORIES = [
   { id: 1, nama: 'Kuliner', icon: 'utensils' },

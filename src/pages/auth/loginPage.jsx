@@ -7,6 +7,7 @@ import { isValidEmail, sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import ForgotPasswordModal from '../../components/ui/ForgotPasswordModal';
+import logo from '../../assets/logo.png';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -49,8 +50,12 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-avatar">
-          <span style={{ fontWeight: 800, fontSize: '20px' }}>PH</span>
+        <div className="auth-avatar" style={{ overflow: 'hidden', background: 'transparent' }}>
+          <img
+            src={logo}
+            alt="Logo PohwatesHub"
+            style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+          />
         </div>
         <h1 style={{ textAlign: 'center', fontSize: '26px', fontWeight: 600, marginBottom: '26px' }}>
           Login
@@ -106,23 +111,6 @@ export default function LoginPage() {
             Register
           </Link>
         </p>
-
-        <div
-          style={{
-            marginTop: '20px',
-            padding: '10px 12px',
-            background: 'var(--color-bg-input)',
-            borderRadius: '8px',
-            fontSize: '12px',
-            color: 'var(--color-text-muted)',
-          }}
-        >
-          <strong>Akun Demo:</strong>
-          <br />
-          User: <code>saputri@gmail.com</code> / <code>password123</code>
-          <br />
-          Admin: <code>admin@pohwateshub.id</code> / <code>password123</code>
-        </div>
       </div>
 
       <ForgotPasswordModal

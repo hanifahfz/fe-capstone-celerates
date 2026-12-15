@@ -1,28 +1,21 @@
 import React from 'react';
+import dokumentasiUmkm from '../../assets/dokumentasi-umkm.jpg';
+import avatarDefault from '../../assets/avatar-default.jpg';
 
 const TEAM_MEMBERS = [
-  { nama: "Hanifah Kurnia Fa'izah", role: 'Project Manager' },
-  { nama: 'Billy Bayhakhi', role: 'UI & UX Designer' },
+  { nama: "Hanifah Kurnia Fa'izah", role: 'UI/UX Designer' },
   { nama: 'Eka Rizqi Romadhon', role: 'Coder' },
 ];
 
 export default function TentangPage() {
   return (
     <div>
-      <section style={{ background: 'var(--color-bg-hero)', padding: '64px 0' }}>
-        <div
-          className="container"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1.15fr 0.85fr',
-            gap: '48px',
-            alignItems: 'center',
-          }}
-        >
+      <section style={{ background: 'var(--color-bg-hero)', padding: 'clamp(36px, 5vw, 64px) 0' }}>
+        <div className="container hero-grid">
           <div>
             <h1
               style={{
-                fontSize: '40px',
+                fontSize: 'clamp(26px, 3.8vw, 40px)',
                 fontWeight: 800,
                 color: 'var(--color-primary)',
                 lineHeight: 1.2,
@@ -31,7 +24,7 @@ export default function TentangPage() {
             >
               Membangun Kemandirian Ekonomi Warga Melalui Digitalisasi UMKM Pohwates
             </h1>
-            <p style={{ fontSize: '16px', lineHeight: 1.65 }}>
+            <p style={{ fontSize: 'clamp(14px, 1.5vw, 16px)', lineHeight: 1.65 }}>
               Portal ini hadir untuk mengatasi keterbatasan pemasaran UMKM secara konvensional.
               Melalui platform ini, kami berupaya memperluas jangkauan pemasaran dengan
               menghubungkan UMKM desa secara langsung kepada konsumen, baik dari dalam maupun luar
@@ -41,39 +34,44 @@ export default function TentangPage() {
 
           <div
             style={{
-              height: '310px',
+              height: 'clamp(210px, 32vw, 310px)',
               borderRadius: '18px',
               background: 'var(--color-placeholder)',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#546358',
-              fontWeight: 600,
+              overflow: 'hidden',
+              boxShadow: 'var(--shadow-card)',
             }}
           >
-            <span>Dokumentasi UMKM Desa Pohwates</span>
+            <img
+              src={dokumentasiUmkm}
+              alt="Dokumentasi UMKM Desa Pohwates"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
           </div>
         </div>
       </section>
 
-      <section className="container" style={{ padding: '56px 28px' }}>
+      <section className="container" style={{ paddingTop: '48px', paddingBottom: '64px' }}>
         <h2
           style={{
             textAlign: 'center',
-            fontSize: '30px',
+            fontSize: 'clamp(24px, 3vw, 30px)',
             fontWeight: 800,
             color: 'var(--color-primary)',
-            marginBottom: '36px',
+            marginBottom: '32px',
           }}
         >
           Tim Pengembang
         </h2>
 
         <div
+          className="grid-2-col"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '28px',
-            maxWidth: '940px',
+            maxWidth: '680px',
             margin: '0 auto',
           }}
         >
@@ -81,25 +79,30 @@ export default function TentangPage() {
             <div
               key={member.nama}
               className="card"
-              style={{ textAlign: 'center', padding: '36px 24px' }}
+              style={{ textAlign: 'center', padding: '34px 22px' }}
             >
               <div
                 style={{
-                  width: 96,
-                  height: 96,
+                  width: 92,
+                  height: 92,
                   borderRadius: '50%',
                   background: 'var(--color-placeholder)',
-                  margin: '0 auto 22px',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontSize: '26px',
-                  fontWeight: 700,
-                  color: 'var(--color-primary)',
+                  margin: '0 auto 20px',
+                  overflow: 'hidden',
                 }}
               >
-                {member.nama.charAt(0)}
+                <img
+                  src={avatarDefault}
+                  alt={member.nama}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
               </div>
-              <h3 style={{ fontSize: '17px', fontWeight: 600, marginBottom: '14px' }}>
+              <h3 style={{ fontSize: '17px', fontWeight: 600, marginBottom: '12px' }}>
                 {member.nama}
               </h3>
               <span className="badge-green">{member.role}</span>

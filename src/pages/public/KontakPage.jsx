@@ -12,34 +12,48 @@ export default function KontakPage() {
 
   const [form, setForm] = useState({ nama: '', email: '', pesan: '' });
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
     const next = {};
     if (!form.nama.trim()) next.nama = 'Nama lengkap wajib diisi.';
+    else if (form.nama.trim().length < 2) next.nama = 'Nama minimal 2 karakter.';
+
     if (!form.email.trim()) next.email = 'Alamat email wajib diisi.';
     else if (!isValidEmail(form.email)) next.email = 'Format email tidak valid.';
+
     if (!form.pesan.trim()) next.pesan = 'Pesan wajib diisi.';
+    else if (form.pesan.trim().length < 5) next.pesan = 'Pesan minimal 5 karakter.';
+
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
-    addMessage({
-      nama: sanitizeInput(form.nama),
-      email: sanitizeInput(form.email),
-      pesan: sanitizeInput(form.pesan),
-    });
+    setSubmitting(true);
+    try {
+      await addMessage({
+        nama: sanitizeInput(form.nama),
+        email: sanitizeInput(form.email),
+        pesan: sanitizeInput(form.pesan),
+      });
 
-    setForm({ nama: '', email: '', pesan: '' });
-    showToast('Pesan Anda berhasil dikirim ke pengelola PohwatesHub!');
+      setForm({ nama: '', email: '', pesan: '' });
+      setErrors({});
+      showToast('Pesan Anda berhasil dikirim ke pengelola PohwatesHub!');
+    } catch (err) {
+      showToast(err.message || 'Gagal mengirim pesan.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="container" style={{ paddingTop: '56px', paddingBottom: '64px' }}>
-      <div className="card" style={{ maxWidth: '880px', margin: '0 auto', padding: '40px 48px' }}>
+    <div className="container" style={{ paddingTop: '44px', paddingBottom: '64px' }}>
+      <div className="card form-card" style={{ maxWidth: '880px', margin: '0 auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '26px' }}>
           <div
             style={{
@@ -50,11 +64,12 @@ export default function KontakPage() {
               color: 'var(--color-primary)',
               display: 'grid',
               placeItems: 'center',
+              flexShrink: 0,
             }}
           >
             <Mail size={22} />
           </div>
-          <h1 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--color-primary)' }}>
+          <h1 style={{ fontSize: 'clamp(22px, 3vw, 26px)', fontWeight: 800, color: 'var(--color-primary)' }}>
             Hubungi Kami
           </h1>
         </div>
@@ -63,7 +78,6 @@ export default function KontakPage() {
           <Input
             label="Nama Lengkap"
             placeholder="Masukkan Nama"
-            tinted
             icon={<User size={18} />}
             value={form.nama}
             onChange={(e) => setForm({ ...form, nama: e.target.value })}
@@ -74,7 +88,6 @@ export default function KontakPage() {
             label="Alamat Email"
             type="email"
             placeholder="Masukkan Email"
-            tinted
             icon={<Mail size={18} />}
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -85,7 +98,7 @@ export default function KontakPage() {
             <label className="form-label">Pesan</label>
             <textarea
               rows={5}
-              className="form-control tinted"
+              className="form-control"
               placeholder="Masukkan Pesan"
               value={form.pesan}
               onChange={(e) => setForm({ ...form, pesan: e.target.value })}
@@ -93,8 +106,8 @@ export default function KontakPage() {
             {errors.pesan && <span className="form-error">{errors.pesan}</span>}
           </div>
 
-          <Button type="submit" style={{ marginTop: '8px' }}>
-            Kirim Pesan <Send size={16} />
+          <Button type="submit" disabled={submitting} style={{ marginTop: '8px' }}>
+            {submitting ? 'Mengirim...' : 'Kirim Pesan'} <Send size={16} />
           </Button>
         </form>
       </div>

@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { isValidEmail, isValidPhone, sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
+import logo from '../../assets/logo.png';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -59,8 +60,12 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-avatar">
-          <span style={{ fontWeight: 800, fontSize: '20px' }}>PH</span>
+        <div className="auth-avatar" style={{ overflow: 'hidden', background: 'transparent' }}>
+          <img
+            src={logo}
+            alt="Logo PohwatesHub"
+            style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+          />
         </div>
         <h1 style={{ textAlign: 'center', fontSize: '26px', fontWeight: 600, marginBottom: '24px' }}>
           Register
@@ -95,7 +100,7 @@ export default function RegisterPage() {
           <Input
             label="Password"
             type="password"
-            placeholder="Masukkan Password"
+            placeholder="Minimal 6 karakter"
             icon={<Lock size={18} />}
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}

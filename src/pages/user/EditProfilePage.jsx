@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, User, Phone, Mail, ArrowLeft, Edit3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
 import { isValidEmail, isValidPhone, sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
@@ -9,16 +10,31 @@ import Button from '../../components/ui/Button';
 
 export default function EditProfilePage() {
   const { user, updateProfile } = useAuth();
+  const { refreshData, refreshMyUmkm } = useData();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
+
   const [form, setForm] = useState({
     nama: user?.nama || '',
-    noTelepon: user?.noTelepon || '',
+    noTelepon: user?.noTelepon || user?.no_telepon || '',
     email: user?.email || '',
     avatarUrl: user?.avatarUrl || '',
   });
-  const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        nama: user.nama || '',
+        noTelepon: user.noTelepon || user.no_telepon || '',
+        email: user.email || '',
+        avatarUrl: user.avatarUrl || '',
+      });
+    }
+  }, [user]);
 
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0];
@@ -27,8 +43,8 @@ export default function EditProfilePage() {
       showToast('Ukuran foto maksimal 5MB.', 'error');
       return;
     }
-    const previewUrl = URL.createObjectURL(file);
-    setForm((prev) => ({ ...prev, avatarUrl: previewUrl }));
+    setSelectedFile(file);
+    setForm((prev) => ({ ...prev, avatarUrl: URL.createObjectURL(file) }));
   };
 
   const handleSubmit = async (e) => {
@@ -40,33 +56,48 @@ export default function EditProfilePage() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    await updateProfile({
-      nama: sanitizeInput(form.nama),
-      noTelepon: sanitizeInput(form.noTelepon),
-      email: sanitizeInput(form.email),
-      avatarUrl: form.avatarUrl,
-    });
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('nama', sanitizeInput(form.nama));
+      formData.append('no_telepon', sanitizeInput(form.noTelepon));
+      formData.append('email', sanitizeInput(form.email));
 
-    showToast('Profil berhasil diperbarui!');
-    navigate('/profil');
+      if (selectedFile) {
+        formData.append('avatar', selectedFile);
+      }
+
+      await updateProfile(formData);
+      await Promise.all([refreshData(), refreshMyUmkm()]);
+
+      showToast('Profil berhasil diperbarui!');
+      navigate('/profil');
+    } catch (err) {
+      showToast(err.message || 'Gagal memperbarui profil.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="container" style={{ paddingTop: '52px', paddingBottom: '64px' }}>
-      <div className="card" style={{ maxWidth: '880px', margin: '0 auto', padding: '38px 44px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '24px' }}>Edit Profil</h1>
+    <div className="container" style={{ paddingTop: '44px', paddingBottom: '64px' }}>
+      <div className="card form-card" style={{ maxWidth: '880px', margin: '0 auto' }}>
+        <h1 style={{ fontSize: 'clamp(22px, 3vw, 24px)', fontWeight: 800, marginBottom: '24px' }}>
+          Edit Profil
+        </h1>
 
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '22px',
+            flexWrap: 'wrap',
+            gap: '20px',
             paddingBottom: '24px',
             borderBottom: '1px solid #E3EFE6',
             marginBottom: '26px',
           }}
         >
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', flexShrink: 0 }}>
             <div
               style={{
                 width: 82,
@@ -115,18 +146,17 @@ export default function EditProfilePage() {
               />
             </label>
           </div>
-          <h2 style={{ fontSize: '24px', fontWeight: 700 }}>{form.nama}</h2>
+          <h2 style={{ fontSize: 'clamp(20px, 2.5vw, 24px)', fontWeight: 700 }}>{form.nama}</h2>
         </div>
 
-        <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '18px' }}>
+        <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '18px' }}>
           Identitas Diri &amp; Kontak
         </h3>
 
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div className="grid-2-col">
             <Input
               label="Nama Lengkap"
-              tinted
               icon={<User size={18} />}
               value={form.nama}
               onChange={(e) => setForm({ ...form, nama: e.target.value })}
@@ -134,7 +164,6 @@ export default function EditProfilePage() {
             />
             <Input
               label="Nomor Telepon"
-              tinted
               icon={<Phone size={18} />}
               value={form.noTelepon}
               onChange={(e) => setForm({ ...form, noTelepon: e.target.value })}
@@ -142,11 +171,10 @@ export default function EditProfilePage() {
             />
           </div>
 
-          <div style={{ maxWidth: '50%' }}>
+          <div className="half-field-desktop">
             <Input
               label="Alamat Email"
               type="email"
-              tinted
               icon={<Mail size={18} />}
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -154,12 +182,20 @@ export default function EditProfilePage() {
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '14px', marginTop: '24px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginTop: '24px',
+            }}
+          >
             <Button type="button" variant="grey" onClick={() => navigate('/profil')}>
               <ArrowLeft size={16} /> Batal
             </Button>
-            <Button type="submit">
-              <Edit3 size={16} /> Simpan Perubahan
+            <Button type="submit" disabled={submitting}>
+              <Edit3 size={16} /> {submitting ? 'Menyimpan...' : 'Simpan Perubahan'}
             </Button>
           </div>
         </form>

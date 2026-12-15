@@ -4,7 +4,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  Check,
+  CheckCircle2,
   Eye,
   Edit3,
   Trash2,
@@ -23,17 +23,21 @@ export default function DashboardAdminPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [processingId, setProcessingId] = useState(null);
 
   const itemsPerPage = 5;
 
   const menungguVerifikasiCount = umkmList.filter((u) => u.status === 'Verifikasi').length;
+  const activeMessagesCount = messages.filter((m) => !m.archived).length;
 
   const kategoriTerpopuler = useMemo(() => {
     const counts = {};
     umkmList.forEach((u) => {
-      counts[u.kategori] = (counts[u.kategori] || 0) + 1;
+      if (u.kategori) {
+        counts[u.kategori] = (counts[u.kategori] || 0) + 1;
+      }
     });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Kuliner';
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
   }, [umkmList]);
 
   const filteredData = useMemo(() => {
@@ -50,23 +54,40 @@ export default function DashboardAdminPage() {
     currentPage * itemsPerPage
   );
 
-  const handleVerify = (item) => {
-    verifyUmkm(item.id);
-    showToast(`UMKM "${item.namaUsaha}" berhasil diverifikasi menjadi Aktif.`);
+  const handleVerify = async (item) => {
+    setProcessingId(item.id);
+    try {
+      await verifyUmkm(item.id);
+      showToast(`UMKM "${item.namaUsaha}" berhasil diverifikasi menjadi Aktif.`);
+    } catch (err) {
+      showToast(err.message || 'Gagal memverifikasi UMKM.', 'error');
+    } finally {
+      setProcessingId(null);
+    }
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return;
-    deleteUmkm(deleteTarget.id);
-    showToast(`Data "${deleteTarget.namaUsaha}" telah dihapus.`);
-    setDeleteTarget(null);
+    setProcessingId(deleteTarget.id);
+    try {
+      await deleteUmkm(deleteTarget.id);
+      showToast(`Data "${deleteTarget.namaUsaha}" telah dihapus.`);
+      setDeleteTarget(null);
+      if (paginatedData.length === 1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus data UMKM.', 'error');
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   return (
-    <div>
+    <div style={{ width: '100%', minWidth: 0 }}>
       {/* Welcome Card */}
       <div className="card" style={{ marginBottom: '26px' }}>
-        <h1 style={{ fontSize: '26px', fontWeight: 800, marginBottom: '8px' }}>
+        <h1 style={{ fontSize: 'clamp(22px, 3vw, 26px)', fontWeight: 800, marginBottom: '8px' }}>
           Selamat Datang, Admin
         </h1>
         <p style={{ fontSize: '14px', maxWidth: '580px' }}>
@@ -76,17 +97,10 @@ export default function DashboardAdminPage() {
       </div>
 
       {/* 4 Summary Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '20px',
-          marginBottom: '34px',
-        }}
-      >
+      <div className="grid-4-col" style={{ marginBottom: '34px' }}>
         <div className="card" style={{ padding: '20px 24px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '12px' }}>TOTAL UMKM</div>
-          <div style={{ fontSize: '32px', fontWeight: 700 }}>{umkmList.length}</div>
+          <div style={{ fontSize: 'clamp(24px, 3vw, 32px)', fontWeight: 700 }}>{umkmList.length}</div>
         </div>
 
         <div className="card" style={{ padding: '20px 24px' }}>
@@ -102,7 +116,7 @@ export default function DashboardAdminPage() {
           </div>
           <div
             style={{
-              fontSize: '32px',
+              fontSize: 'clamp(24px, 3vw, 32px)',
               fontWeight: 700,
               color: 'var(--color-accent-brown)',
             }}
@@ -115,25 +129,22 @@ export default function DashboardAdminPage() {
           <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '12px' }}>
             KATEGORI TERPOPULER
           </div>
-          <div style={{ fontSize: '28px', fontWeight: 700 }}>{kategoriTerpopuler}</div>
+          <div style={{ fontSize: 'clamp(22px, 2.5vw, 28px)', fontWeight: 700 }}>
+            {kategoriTerpopuler}
+          </div>
         </div>
 
         <div className="card" style={{ padding: '20px 24px' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, marginBottom: '12px' }}>PESAN MASUK</div>
-          <div style={{ fontSize: '32px', fontWeight: 700 }}>{messages.length}</div>
+          <div style={{ fontSize: 'clamp(24px, 3vw, 32px)', fontWeight: 700 }}>
+            {activeMessagesCount}
+          </div>
         </div>
       </div>
 
       {/* Header Tabel Daftar Data UMKM */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '18px',
-        }}
-      >
-        <h2 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--color-primary)' }}>
+      <div className="section-header-row" style={{ marginBottom: '18px' }}>
+        <h2 style={{ fontSize: 'clamp(22px, 3vw, 26px)', fontWeight: 800, color: 'var(--color-primary)' }}>
           Daftar Data UMKM
         </h2>
         <Link to="/daftar-umkm" className="btn btn-primary">
@@ -143,14 +154,14 @@ export default function DashboardAdminPage() {
 
       {/* Search & Status Filter */}
       <div className="card" style={{ padding: '16px 20px', marginBottom: '20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2.5fr 1fr auto', gap: '14px' }}>
+        <div className="filter-grid-admin">
           <div className="input-wrapper">
             <span className="input-icon">
               <Search size={18} />
             </span>
             <input
               type="text"
-              className="form-control tinted with-icon"
+              className="form-control with-icon"
               placeholder="Cari nama UMKM"
               value={search}
               onChange={(e) => {
@@ -165,7 +176,7 @@ export default function DashboardAdminPage() {
               <SlidersHorizontal size={18} />
             </span>
             <select
-              className="form-control tinted with-icon"
+              className="form-control with-icon"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -187,57 +198,81 @@ export default function DashboardAdminPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th style={{ width: '70px' }}>No</th>
+              <th style={{ width: '64px' }}>No</th>
               <th>Nama UMKM</th>
               <th>Status</th>
-              <th style={{ textAlign: 'right', paddingRight: '48px' }}>Aksi</th>
+              <th style={{ textAlign: 'right', paddingRight: '24px' }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
-            {paginatedData.map((item, idx) => {
-              const rowNumber = String((currentPage - 1) * itemsPerPage + idx + 1).padStart(2, '0');
-              return (
-                <tr key={item.id}>
-                  <td>{rowNumber}</td>
-                  <td style={{ fontWeight: 500 }}>{item.namaUsaha}</td>
-                  <td>
-                    <span
-                      style={{
-                        color:
-                          item.status === 'Verifikasi'
-                            ? 'var(--color-accent-brown)'
-                            : 'var(--color-text-main)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                      {item.status === 'Verifikasi' && (
-                        <Button variant="peach" size="sm" onClick={() => handleVerify(item)}>
-                          <Check size={15} /> Verifikasi
-                        </Button>
-                      )}
-                      <Link to={`/umkm/${item.id}`} className="btn btn-primary btn-sm">
-                        <Eye size={15} /> Detail
-                      </Link>
-                      <Link to={`/edit-umkm/${item.id}`} className="btn btn-soft btn-sm">
-                        <Edit3 size={15} />
-                      </Link>
-                      <Button
-                        variant="danger-soft"
-                        size="sm"
-                        onClick={() => setDeleteTarget(item)}
+            {paginatedData.length === 0 ? (
+              <tr>
+                <td colSpan={4} style={{ textAlign: 'center', padding: '32px', color: '#546358' }}>
+                  Belum ada data UMKM.
+                </td>
+              </tr>
+            ) : (
+              paginatedData.map((item, idx) => {
+                const rowNumber = String((currentPage - 1) * itemsPerPage + idx + 1).padStart(
+                  2,
+                  '0'
+                );
+                const isProcessing = String(processingId) === String(item.id);
+
+                return (
+                  <tr key={item.id}>
+                    <td>{rowNumber}</td>
+                    <td style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{item.namaUsaha}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          color:
+                            item.status === 'Verifikasi'
+                              ? 'var(--color-accent-brown)'
+                              : 'var(--color-text-main)',
+                          fontWeight: 500,
+                        }}
                       >
-                        <Trash2 size={15} />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+                        {item.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="table-actions">
+                        {item.status === 'Verifikasi' && (
+                          <Button
+                            variant="peach"
+                            size="sm"
+                            disabled={isProcessing}
+                            onClick={() => handleVerify(item)}
+                            style={{
+                              backgroundColor: '#F0AE74',
+                              color: '#7A3810',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <CheckCircle2 size={16} strokeWidth={2.2} /> Verifikasi
+                          </Button>
+                        )}
+                        <Link to={`/umkm/${item.id}`} className="btn btn-primary btn-sm">
+                          <Eye size={15} /> Detail
+                        </Link>
+                        <Link to={`/edit-umkm/${item.id}`} className="btn btn-soft btn-sm">
+                          <Edit3 size={15} /> Edit
+                        </Link>
+                        <Button
+                          variant="danger-soft"
+                          size="sm"
+                          disabled={isProcessing}
+                          onClick={() => setDeleteTarget(item)}
+                        >
+                          <Trash2 size={15} /> Hapus
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
@@ -264,8 +299,12 @@ export default function DashboardAdminPage() {
           <Button variant="grey" onClick={() => setDeleteTarget(null)}>
             Batal
           </Button>
-          <Button variant="danger-soft" onClick={confirmDelete}>
-            Hapus Data
+          <Button
+            variant="danger-soft"
+            disabled={Boolean(processingId)}
+            onClick={confirmDelete}
+          >
+            {processingId ? 'Menghapus...' : 'Hapus Data'}
           </Button>
         </div>
       </Modal>

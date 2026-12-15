@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Trash2,
@@ -22,6 +22,65 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/StateFeedback';
 import { LocationPickerMap } from '../../components/ui/MapComponents';
+import ProductFormSection from '../../components/umkm/ProductFormSection';
+import { API_BASE_URL } from '../../services/api';
+
+const resolveImageUrl = (url) => {
+  if (!url) return '';
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('blob:') ||
+    url.startsWith('data:')
+  ) {
+    return url;
+  }
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${API_BASE_URL}${cleanPath}`;
+};
+
+const normalizeProductForForm = (p, idx) => {
+  const rawFotoUrl = p.rawFotoUrl ?? p.foto_url ?? '';
+  return {
+    id: p.id,
+    localKey: p.id || `prod-${idx}`,
+    nama: p.nama || '',
+    harga: p.harga !== null && p.harga !== undefined ? String(p.harga) : '',
+    satuan: p.satuan || '',
+    deskripsi: p.deskripsi || '',
+    rawFotoUrl,
+    fotoUrl: resolveImageUrl(rawFotoUrl || p.fotoUrl || ''),
+    file: null,
+    fileName: '',
+  };
+};
+
+const normalizeUmkm = (raw) => {
+  if (!raw) return null;
+  const rawProducts = Array.isArray(raw.produk)
+    ? raw.produk
+    : Array.isArray(raw.products)
+    ? raw.products
+    : [];
+
+  return {
+    id: raw.id,
+    namaUsaha: raw.namaUsaha || raw.nama_usaha || raw.nama || '',
+    pemilik: raw.pemilik || raw.nama_pemilik || raw.owner_name || '',
+    kategori: raw.kategori || raw.nama_kategori || raw.category_name || '',
+    kategoriId: raw.kategoriId || raw.kategori_id || raw.category_id || '',
+    deskripsi: raw.deskripsi || '',
+    nomorWa: raw.nomorWa || raw.nomor_wa || raw.no_wa || raw.no_telepon || '',
+    dusun: raw.dusun || '',
+    alamatLengkap: raw.alamatLengkap || raw.alamat_lengkap || raw.alamat || '',
+    latitude: String(raw.latitude ?? '-7.16025'),
+    longitude: String(raw.longitude ?? '112.05068'),
+    fotoUrl: resolveImageUrl(
+      raw.fotoUrl || raw.foto_url || raw.foto_usaha || raw.foto || raw.image_url || ''
+    ),
+    produk: rawProducts.map(normalizeProductForForm),
+  };
+};
 
 export default function EditUmkmPage() {
   const { id } = useParams();
@@ -31,21 +90,108 @@ export default function EditUmkmPage() {
   const navigate = useNavigate();
 
   const isAdmin = user?.role === 'admin';
-  const target = umkmList.find((item) => Number(item.id) === Number(id));
+
+  const [target, setTarget] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [removeFoto, setRemoveFoto] = useState(false);
+  const [products, setProducts] = useState([]);
 
   const [form, setForm] = useState({
-    namaUsaha: target?.namaUsaha || '',
-    pemilik: target?.pemilik || '',
-    kategori: target?.kategori || '',
-    deskripsi: target?.deskripsi || '',
-    nomorWa: target?.nomorWa || '',
-    dusun: target?.dusun || '',
-    alamatLengkap: target?.alamatLengkap || '',
-    latitude: target?.latitude || '-7.16025',
-    longitude: target?.longitude || '112.05068',
-    fotoUrl: target?.fotoUrl || '',
+    namaUsaha: '',
+    pemilik: '',
+    kategori: '',
+    deskripsi: '',
+    nomorWa: '',
+    dusun: '',
+    alamatLengkap: '',
+    latitude: '-7.16025',
+    longitude: '112.05068',
+    fotoUrl: '',
     agreed: true,
   });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const unwrapUmkm = (payload) => {
+      if (!payload) return null;
+      if (payload.umkm) return payload.umkm;
+      return payload;
+    };
+
+    const applyTarget = (raw) => {
+      const normalized = normalizeUmkm(raw);
+      if (!normalized || !isMounted) return;
+      setTarget(normalized);
+      setProducts(normalized.produk);
+      setForm({
+        namaUsaha: normalized.namaUsaha,
+        pemilik: normalized.pemilik,
+        kategori: normalized.kategori,
+        deskripsi: normalized.deskripsi,
+        nomorWa: normalized.nomorWa,
+        dusun: normalized.dusun,
+        alamatLengkap: normalized.alamatLengkap,
+        latitude: normalized.latitude,
+        longitude: normalized.longitude,
+        fotoUrl: normalized.fotoUrl,
+        agreed: true,
+      });
+    };
+
+    const loadUmkm = async () => {
+      setLoading(true);
+      try {
+        const fromList = umkmList.find((item) => String(item.id) === String(id));
+        if (fromList) {
+          applyTarget(fromList);
+          return;
+        }
+
+        try {
+          const meRes = await api.get('/umkm/me');
+          const meData = unwrapUmkm(meRes.data?.data ?? meRes.data);
+          const myItem = Array.isArray(meData)
+            ? meData.find((item) => String(item.id) === String(id)) || meData[0]
+            : meData;
+
+          if (myItem && (!isAdmin || String(myItem.id) === String(id))) {
+            applyTarget(myItem);
+            return;
+          }
+        } catch {
+          // Lanjut ke fallback detail
+        }
+
+        const detailRes = await api.get(`/umkm/${id}`);
+        const detailData = unwrapUmkm(detailRes.data?.data ?? detailRes.data);
+        if (detailData) {
+          applyTarget(detailData);
+        }
+      } catch (err) {
+        console.error('Gagal memuat data UMKM:', err);
+        if (isMounted) setTarget(null);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadUmkm();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id, umkmList, isAdmin]);
+
+  if (loading) {
+    return (
+      <div className="container" style={{ paddingTop: '48px', textAlign: 'center' }}>
+        <p style={{ color: 'var(--color-text-muted)' }}>Memuat data UMKM...</p>
+      </div>
+    );
+  }
 
   if (!target) {
     return (
@@ -58,6 +204,8 @@ export default function EditUmkmPage() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setSelectedFile(file);
+    setRemoveFoto(false);
     setForm((prev) => ({ ...prev, fotoUrl: URL.createObjectURL(file) }));
     showToast('Foto baru berhasil dipilih.');
   };
@@ -82,32 +230,81 @@ export default function EditUmkmPage() {
     );
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (isAdmin && !form.pemilik.trim()) {
       showToast('Nama Pemilik Usaha wajib diisi.', 'error');
       return;
     }
+
+    for (let i = 0; i < products.length; i += 1) {
+      if (!products[i].nama.trim()) {
+        showToast(
+          `Nama produk pada Produk #${i + 1} wajib diisi (atau hapus jika tidak diperlukan).`,
+          'error'
+        );
+        return;
+      }
+    }
+
     if (!form.agreed) {
       showToast('Centang pernyataan kebenaran data terlebih dahulu.', 'error');
       return;
     }
 
-    updateUmkm(target.id, {
-      namaUsaha: sanitizeInput(form.namaUsaha),
-      pemilik: isAdmin ? sanitizeInput(form.pemilik) : target.pemilik,
-      kategori: form.kategori,
-      deskripsi: sanitizeInput(form.deskripsi),
-      nomorWa: sanitizeInput(form.nomorWa),
-      dusun: form.dusun,
-      alamatLengkap: sanitizeInput(form.alamatLengkap),
-      latitude: form.latitude,
-      longitude: form.longitude,
-      fotoUrl: form.fotoUrl,
-    });
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('nama_usaha', sanitizeInput(form.namaUsaha));
+      if (isAdmin) {
+        formData.append('nama_pemilik', sanitizeInput(form.pemilik));
+      }
 
-    showToast('Perubahan data UMKM berhasil disimpan!');
-    navigate(-1);
+      const selectedCat = categories.find((c) => c.nama === form.kategori);
+      const categoryId = selectedCat?.id || target.kategoriId;
+      if (categoryId) {
+        formData.append('category_id', categoryId);
+      }
+
+      formData.append('deskripsi', sanitizeInput(form.deskripsi));
+      formData.append('nomor_wa', sanitizeInput(form.nomorWa));
+      formData.append('dusun', form.dusun);
+      formData.append('alamat_lengkap', sanitizeInput(form.alamatLengkap));
+      formData.append('latitude', form.latitude);
+      formData.append('longitude', form.longitude);
+
+      if (selectedFile) {
+        formData.append('foto', selectedFile);
+      } else if (removeFoto) {
+        formData.append('remove_foto', 'true');
+      }
+
+      const productsPayload = products.map((item, idx) => {
+        const fileKey = item.file ? `product_foto_${idx}` : null;
+        if (item.file && fileKey) {
+          formData.append(fileKey, item.file);
+        }
+        return {
+          id: item.id || null,
+          nama: sanitizeInput(item.nama),
+          harga: Number(String(item.harga || '').replace(/\D/g, '')) || 0,
+          satuan: sanitizeInput(item.satuan || ''),
+          deskripsi: sanitizeInput(item.deskripsi || ''),
+          foto_url: item.file ? null : item.rawFotoUrl || null,
+          file_key: fileKey,
+        };
+      });
+
+      formData.append('products', JSON.stringify(productsPayload));
+
+      await updateUmkm(target.id, formData);
+      showToast('Perubahan data UMKM berhasil disimpan!');
+      navigate(-1);
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan perubahan UMKM.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const stepBadgeStyle = {
@@ -120,11 +317,12 @@ export default function EditUmkmPage() {
     placeItems: 'center',
     fontSize: '14px',
     fontWeight: 700,
+    flexShrink: 0,
   };
 
   return (
-    <div className="container" style={{ maxWidth: '880px', paddingTop: '42px', paddingBottom: '64px' }}>
-      <h1 style={{ textAlign: 'center', fontSize: '28px', fontWeight: 800, marginBottom: '30px' }}>
+    <div className="container" style={{ maxWidth: '880px', paddingTop: '36px', paddingBottom: '64px' }}>
+      <h1 style={{ textAlign: 'center', fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 800, marginBottom: '26px' }}>
         Edit UMKM
       </h1>
 
@@ -138,7 +336,7 @@ export default function EditUmkmPage() {
             </h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div className="grid-2-col">
             <div>
               <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>
                 Foto Utama Saat Ini:
@@ -160,11 +358,17 @@ export default function EditUmkmPage() {
                   />
                 )}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                <span>foto_umkm.jpg</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', gap: '8px' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {selectedFile?.name || 'foto_umkm.jpg'}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, fotoUrl: '' })}
+                  onClick={() => {
+                    setSelectedFile(null);
+                    setRemoveFoto(true);
+                    setForm({ ...form, fotoUrl: '' });
+                  }}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -173,6 +377,7 @@ export default function EditUmkmPage() {
                     alignItems: 'center',
                     gap: '4px',
                     cursor: 'pointer',
+                    flexShrink: 0,
                   }}
                 >
                   <Trash2 size={14} /> Hapus
@@ -225,10 +430,9 @@ export default function EditUmkmPage() {
             </h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
+          <div className="grid-2-col">
             <Input
               label="Nama Usaha"
-              tinted
               icon={<Store size={18} />}
               value={form.namaUsaha}
               onChange={(e) => setForm({ ...form, namaUsaha: e.target.value })}
@@ -241,10 +445,11 @@ export default function EditUmkmPage() {
                   <Shapes size={18} />
                 </span>
                 <select
-                  className="form-control tinted with-icon"
+                  className="form-control with-icon"
                   value={form.kategori}
                   onChange={(e) => setForm({ ...form, kategori: e.target.value })}
                 >
+                  <option value="">Pilih Kategori</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.nama}>
                       {cat.nama}
@@ -255,12 +460,10 @@ export default function EditUmkmPage() {
             </div>
           </div>
 
-          {/* Field Nama Pemilik Usaha khusus untuk Admin */}
           {isAdmin && (
             <Input
               label="Nama Pemilik Usaha"
               placeholder="Masukkan Nama Pemilik Usaha"
-              tinted
               icon={<User size={18} />}
               value={form.pemilik}
               onChange={(e) => setForm({ ...form, pemilik: e.target.value })}
@@ -271,26 +474,28 @@ export default function EditUmkmPage() {
             <label className="form-label">Deskripsi Usaha</label>
             <textarea
               rows={4}
-              className="form-control tinted"
+              className="form-control"
               value={form.deskripsi}
               onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
             />
           </div>
         </div>
 
-        {/* Step 3: Kontak & Lokasi */}
+        {/* Step 3: Produk & Layanan (Opsional) */}
+        <ProductFormSection products={products} onChange={setProducts} stepNumber={3} />
+
+        {/* Step 4: Kontak & Lokasi */}
         <div className="card" style={{ marginBottom: '22px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '18px' }}>
-            <span style={stepBadgeStyle}>3</span>
+            <span style={stepBadgeStyle}>4</span>
             <h2 style={{ fontSize: '19px', fontWeight: 700, color: 'var(--color-primary)' }}>
               Kontak &amp; Lokasi
             </h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
+          <div className="grid-2-col">
             <Input
               label="Nomor WhatsApp Usaha"
-              tinted
               icon={<MessageSquare size={18} />}
               value={form.nomorWa}
               onChange={(e) => setForm({ ...form, nomorWa: e.target.value })}
@@ -303,10 +508,11 @@ export default function EditUmkmPage() {
                   <MapPin size={18} />
                 </span>
                 <select
-                  className="form-control tinted with-icon"
+                  className="form-control with-icon"
                   value={form.dusun}
                   onChange={(e) => setForm({ ...form, dusun: e.target.value })}
                 >
+                  <option value="">Pilih Dusun</option>
                   {DUSUN_LIST.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -321,20 +527,13 @@ export default function EditUmkmPage() {
             <label className="form-label">Alamat Lengkap Usaha</label>
             <textarea
               rows={3}
-              className="form-control tinted"
+              className="form-control"
               value={form.alamatLengkap}
               onChange={(e) => setForm({ ...form, alamatLengkap: e.target.value })}
             />
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '10px',
-            }}
-          >
+          <div className="section-header-row" style={{ marginBottom: '10px' }}>
             <span className="form-label">Titik Koordinat Peta GPS (Klik peta / geser pin)</span>
             <button
               type="button"
@@ -362,22 +561,7 @@ export default function EditUmkmPage() {
                 setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }))
               }
             />
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '12px',
-                left: '14px',
-                right: '14px',
-                zIndex: 1000,
-                background: '#FFFFFF',
-                borderRadius: '10px',
-                padding: '8px 14px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-              }}
-            >
+            <div className="map-coord-bar">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
                 <Compass size={16} color="var(--color-primary)" />
                 <span>
@@ -407,7 +591,7 @@ export default function EditUmkmPage() {
               type="checkbox"
               checked={form.agreed}
               onChange={(e) => setForm({ ...form, agreed: e.target.checked })}
-              style={{ marginTop: '3px', width: 16, height: 16 }}
+              style={{ marginTop: '3px', width: 16, height: 16, flexShrink: 0 }}
             />
             <span>
               Saya menyatakan bahwa data usaha yang didaftarkan adalah benar dan merupakan usaha
@@ -415,12 +599,12 @@ export default function EditUmkmPage() {
             </span>
           </label>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
             <Button type="button" variant="grey" onClick={() => navigate(-1)}>
               <ArrowLeft size={16} /> Batal
             </Button>
-            <Button type="submit">
-              <CheckCircle2 size={16} /> Simpan Perubahan UMKM
+            <Button type="submit" disabled={submitting}>
+              <CheckCircle2 size={16} /> {submitting ? 'Menyimpan...' : 'Simpan Perubahan UMKM'}
             </Button>
           </div>
         </div>

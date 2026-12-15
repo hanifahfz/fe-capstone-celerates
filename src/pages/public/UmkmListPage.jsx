@@ -1,14 +1,26 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, Shapes, MapPin, ArrowUpRight, X } from 'lucide-react';
+import { Search, Shapes, MapPin, ArrowUpRight, X, User } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import { DUSUN_LIST } from '../../data/mockData';
 import Pagination from '../../components/ui/Pagination';
 import { EmptyState } from '../../components/ui/StateFeedback';
 import Button from '../../components/ui/Button';
 
+const filterChipStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  borderRadius: 999,
+  backgroundColor: '#FFDBC9',
+  color: '#2B2B2B',
+  padding: '6px 14px',
+  fontSize: '13px',
+  fontWeight: 600,
+};
+
 export default function UmkmListPage() {
-  const { umkmList, categories } = useData();
+  const { umkmList, categories, loading } = useData();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [keyword, setKeyword] = useState(searchParams.get('q') || '');
@@ -18,7 +30,6 @@ export default function UmkmListPage() {
 
   const itemsPerPage = 6;
 
-  // Hanya tampilkan UMKM berstatus Aktif di katalog publik
   const activeUmkm = useMemo(
     () => umkmList.filter((item) => item.status === 'Aktif'),
     [umkmList]
@@ -52,10 +63,10 @@ export default function UmkmListPage() {
   const hasActiveFilter = Boolean(keyword || selectedKategori || selectedDusun);
 
   return (
-    <div className="container" style={{ paddingTop: '40px', paddingBottom: '60px' }}>
+    <div className="container" style={{ paddingTop: '36px', paddingBottom: '60px' }}>
       <h1
         style={{
-          fontSize: '30px',
+          fontSize: 'clamp(22px, 3vw, 30px)',
           fontWeight: 800,
           color: 'var(--color-primary)',
           marginBottom: '22px',
@@ -66,21 +77,14 @@ export default function UmkmListPage() {
 
       {/* Search & Filter Box */}
       <div className="card" style={{ padding: '20px 24px', marginBottom: '32px' }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '2fr 1fr 1fr auto',
-            gap: '14px',
-            alignItems: 'center',
-          }}
-        >
+        <div className="filter-grid-umkm">
           <div className="input-wrapper">
             <span className="input-icon">
               <Search size={18} />
             </span>
             <input
               type="text"
-              className="form-control tinted with-icon"
+              className="form-control with-icon"
               placeholder="Cari nama UMKM"
               value={keyword}
               onChange={(e) => {
@@ -95,7 +99,7 @@ export default function UmkmListPage() {
               <Shapes size={18} />
             </span>
             <select
-              className="form-control tinted with-icon"
+              className="form-control with-icon"
               value={selectedKategori}
               onChange={(e) => {
                 setSelectedKategori(e.target.value);
@@ -116,7 +120,7 @@ export default function UmkmListPage() {
               <MapPin size={18} />
             </span>
             <select
-              className="form-control tinted with-icon"
+              className="form-control with-icon"
               value={selectedDusun}
               onChange={(e) => {
                 setSelectedDusun(e.target.value);
@@ -146,25 +150,19 @@ export default function UmkmListPage() {
               marginTop: '16px',
             }}
           >
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#2B2B2B' }}>
               FILTER AKTIF:
             </span>
 
             {keyword && (
-              <span
-                className="badge-green"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999 }}
-              >
+              <span style={filterChipStyle}>
                 Kata Kunci: “{keyword}”
                 <X size={14} style={{ cursor: 'pointer' }} onClick={() => setKeyword('')} />
               </span>
             )}
 
             {selectedKategori && (
-              <span
-                className="badge-green"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999 }}
-              >
+              <span style={filterChipStyle}>
                 Kategori: {selectedKategori}
                 <X
                   size={14}
@@ -175,11 +173,8 @@ export default function UmkmListPage() {
             )}
 
             {selectedDusun && (
-              <span
-                className="badge-green"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999 }}
-              >
-                {selectedDusun}
+              <span style={filterChipStyle}>
+                Dusun: {selectedDusun}
                 <X size={14} style={{ cursor: 'pointer' }} onClick={() => setSelectedDusun('')} />
               </span>
             )}
@@ -203,15 +198,19 @@ export default function UmkmListPage() {
         )}
       </div>
 
-      {/* Grid 3 Kolom */}
-      {paginatedData.length === 0 ? (
+      {/* Grid Responsif */}
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '48px', color: 'var(--color-text-muted)' }}>
+          Memuat katalog UMKM...
+        </div>
+      ) : paginatedData.length === 0 ? (
         <EmptyState
           title="UMKM tidak ditemukan"
           description="Coba ubah kata kunci pencarian atau reset filter kategori dan dusun."
           action={<Button onClick={handleResetFilters}>Reset Pencarian</Button>}
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '26px' }}>
+        <div className="grid-3-col">
           {paginatedData.map((item) => (
             <div
               key={item.id}
@@ -269,15 +268,7 @@ export default function UmkmListPage() {
                     marginBottom: '18px',
                   }}
                 >
-                  <span
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: '50%',
-                      background: 'var(--color-placeholder)',
-                      display: 'inline-block',
-                    }}
-                  />
+                  <User size={16} />
                   <span>{item.pemilik}</span>
                 </div>
 

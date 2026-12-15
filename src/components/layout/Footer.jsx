@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import logo from '../../assets/logo.png';
 
 export default function Footer() {
   return (
@@ -8,7 +9,11 @@ export default function Footer() {
         <div className="footer-grid">
           <div>
             <div className="brand-link" style={{ marginBottom: '14px' }}>
-              <div className="brand-avatar">PH</div>
+              <img
+                src={logo}
+                alt="Logo PohwatesHub"
+                style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }}
+              />
               <span style={{ fontSize: '20px', fontWeight: 700 }}>PohwatesHub</span>
             </div>
             <p style={{ fontSize: '14px', maxWidth: '300px', color: 'var(--color-text-main)' }}>

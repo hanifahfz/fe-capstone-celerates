@@ -1,72 +1,112 @@
 import React, { createContext, useContext, useState } from 'react';
+import api, { API_BASE_URL } from '../services/api';
 
 const AuthContext = createContext(null);
 
-const DEFAULT_USERS = [
-  {
-    id: 1,
-    nama: 'Admin Pohwates',
-    noTelepon: '081200001111',
-    email: 'admin@pohwateshub.id',
-    password: 'password123',
-    role: 'admin',
-    avatarUrl: '',
-  },
-  {
-    id: 2,
-    nama: 'Saputri',
-    noTelepon: '081122334455',
-    email: 'saputri@gmail.com',
-    password: 'password123',
-    role: 'user',
-    avatarUrl: '',
-  },
-];
+const resolveImageUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+    return url;
+  }
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${API_BASE_URL}${cleanPath}`;
+};
+
+const normalizeUser = (rawUser) => {
+  if (!rawUser) return null;
+  return {
+    ...rawUser,
+    noTelepon: rawUser.noTelepon || rawUser.no_telepon || '',
+    avatarUrl: resolveImageUrl(
+      rawUser.avatarUrl || rawUser.avatar_url || rawUser.avatar || rawUser.foto || ''
+    ),
+  };
+};
+
+const extractErrorMessage = (err, fallback) => {
+  const resData = err.response?.data;
+  const list = resData?.details || resData?.errors;
+  if (Array.isArray(list) && list.length > 0) {
+    return list[0].message || list[0];
+  }
+  return resData?.message || fallback;
+};
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [registeredUsers, setRegisteredUsers] = useState(DEFAULT_USERS);
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('user');
+      return savedUser ? normalizeUser(JSON.parse(savedUser)) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const login = async ({ email, password }) => {
-    const found = registeredUsers.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    );
-    if (!found) {
-      throw new Error('Email atau password tidak sesuai.');
+    try {
+      const res = await api.post('/auth/login', { email, password });
+      const payload = res.data?.data ?? res.data;
+      const token = payload.token;
+      const loggedUser = normalizeUser(payload.user);
+
+      if (token) localStorage.setItem('token', token);
+      if (loggedUser) {
+        localStorage.setItem('user', JSON.stringify(loggedUser));
+        setUser(loggedUser);
+      }
+
+      return loggedUser;
+    } catch (err) {
+      throw new Error(extractErrorMessage(err, 'Email atau password tidak sesuai.'));
     }
-    const { password: _, ...safeUser } = found;
-    setUser(safeUser);
-    return safeUser;
   };
 
   const register = async ({ nama, noTelepon, email, password }) => {
-    const exists = registeredUsers.some((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (exists) {
-      throw new Error('Email sudah terdaftar. Silakan login.');
+    try {
+      const res = await api.post('/auth/register', {
+        nama,
+        no_telepon: noTelepon || '',
+        email,
+        password,
+      });
+      return res.data?.data ?? res.data;
+    } catch (err) {
+      throw new Error(extractErrorMessage(err, 'Gagal mendaftar. Silakan coba lagi.'));
     }
-    const newUser = {
-      id: Date.now(),
-      nama,
-      noTelepon,
-      email,
-      password,
-      role: 'user',
-      avatarUrl: '',
-    };
-    setRegisteredUsers((prev) => [...prev, newUser]);
-    return newUser;
   };
 
   const updateProfile = async (updatedFields) => {
-    const updatedUser = { ...user, ...updatedFields };
-    setUser(updatedUser);
-    setRegisteredUsers((prev) =>
-      prev.map((u) => (u.id === updatedUser.id ? { ...u, ...updatedFields } : u))
-    );
-    return updatedUser;
+    try {
+      const payload =
+        updatedFields instanceof FormData
+          ? updatedFields
+          : {
+              ...updatedFields,
+              ...(updatedFields.noTelepon !== undefined && {
+                no_telepon: updatedFields.noTelepon,
+              }),
+            };
+
+      const res = await api.put('/users/profile', payload);
+      const rawUpdated =
+        res.data?.data?.user ||
+        res.data?.data ||
+        res.data?.user ||
+        (updatedFields instanceof FormData ? user : { ...user, ...updatedFields });
+
+      const updatedUser = normalizeUser({ ...user, ...rawUpdated });
+
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      return updatedUser;
+    } catch (err) {
+      throw new Error(extractErrorMessage(err, 'Gagal memperbarui profil.'));
+    }
   };
 
   const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     setUser(null);
   };
 
