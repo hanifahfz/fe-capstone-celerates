@@ -14,10 +14,11 @@ import {
   Plus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
 import { useToast } from '../../context/ToastContext';
 import { EmptyState } from '../../components/ui/StateFeedback';
 import Button from '../../components/ui/Button';
-import { API_BASE_URL } from '../../services/api';
+import api, { API_BASE_URL } from '../../services/api';
 
 const resolveImageUrl = (url) => {
   if (!url) return '';
@@ -56,8 +57,8 @@ const normalizeUmkm = (raw, fallbackOwner = '') => {
     fotoUrl: resolveImageUrl(
       item.fotoUrl || item.foto_url || item.foto_usaha || item.foto || item.image_url || ''
     ),
-    latitude: item.latitude ?? -7.15,
-    longitude: item.longitude ?? 112.02,
+    latitude: item.latitude ?? -7.16025,
+    longitude: item.longitude ?? 112.05068,
     status: item.status || 'Verifikasi',
     produk: rawProducts.map((p) => ({
       ...p,
@@ -74,24 +75,33 @@ const formatRupiah = (amount) => `Rp ${Number(amount || 0).toLocaleString('id-ID
 
 export default function UmkmSayaPage() {
   const { user } = useAuth();
+  const { myUmkm: contextMyUmkm } = useData();
   const { showToast } = useToast();
 
-  const [myUmkm, setMyUmkm] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [myUmkm, setMyUmkm] = useState(() => normalizeUmkm(contextMyUmkm, user?.nama));
+  const [loading, setLoading] = useState(!contextMyUmkm);
 
   useEffect(() => {
     let isMounted = true;
 
+    if (contextMyUmkm) {
+      setMyUmkm(normalizeUmkm(contextMyUmkm, user?.nama));
+      setLoading(false);
+    }
+
     const fetchMyUmkm = async () => {
-      setLoading(true);
+      if (!contextMyUmkm) setLoading(true);
       try {
         const res = await api.get('/umkm/me');
         const payload = res.data && 'data' in res.data ? res.data.data : res.data;
+        const normalized = normalizeUmkm(payload, user?.nama);
         if (isMounted) {
-          setMyUmkm(normalizeUmkm(payload, user?.nama));
+          setMyUmkm(normalized);
         }
       } catch {
-        if (isMounted) setMyUmkm(null);
+        if (isMounted && !contextMyUmkm) {
+          setMyUmkm(null);
+        }
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -106,7 +116,7 @@ export default function UmkmSayaPage() {
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [user, contextMyUmkm]);
 
   if (loading) {
     return (

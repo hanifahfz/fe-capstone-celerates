@@ -23,8 +23,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { DUSUN_LIST } from '../../data/mockData';
 import Button from '../../components/ui/Button';
+import { PohwatesAreaMap } from '../../components/ui/MapComponents';
 import heroBeranda from '../../assets/hero-beranda.jpg';
-import mapPohwates from '../../assets/map-pohwates.png';
 
 const getCategoryIcon = (nama = '') => {
   const key = nama.toLowerCase();
@@ -66,6 +66,7 @@ export default function BerandaPage() {
   const navigate = useNavigate();
 
   const [seeAllHovered, setSeeAllHovered] = useState(false);
+  const [selectedDusun, setSelectedDusun] = useState('');
 
   const activeUmkmList = useMemo(
     () => umkmList.filter((item) => item.status === 'Aktif'),
@@ -312,7 +313,7 @@ export default function BerandaPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: seeAllHovered ? 'var(--color-primary)' : '#E8F4EC',
+                background: seeAllHovered ? 'var(--color-primary)' : '#FFFFFF',
                 color: seeAllHovered ? '#FFFFFF' : 'var(--color-primary)',
                 padding: '10px 18px',
                 borderRadius: '10px',
@@ -613,44 +614,50 @@ export default function BerandaPage() {
               Potensi Usaha di Seluruh Dusun Desa Pohwates
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {DUSUN_LIST.map((dusun) => (
-                <button
-                  key={dusun}
-                  onClick={() => navigate(`/umkm?dusun=${encodeURIComponent(dusun)}`)}
-                  style={{
-                    background: '#FFFFFF',
-                    border: 'none',
-                    padding: '13px 18px',
-                    borderRadius: '10px',
-                    textAlign: 'left',
-                    fontSize: '15px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    boxShadow: 'var(--shadow-card)',
-                  }}
-                >
-                  {dusun}
-                </button>
-              ))}
+              {DUSUN_LIST.map((dusun) => {
+                const isSelected = selectedDusun === dusun;
+                return (
+                  <button
+                    key={dusun}
+                    type="button"
+                    onMouseEnter={() => setSelectedDusun(dusun)}
+                    onClick={() => navigate(`/umkm?dusun=${encodeURIComponent(dusun)}`)}
+                    style={{
+                      background: isSelected ? '#E8F4EC' : '#FFFFFF',
+                      border: isSelected
+                        ? '1.5px solid var(--color-primary)'
+                        : '1.5px solid transparent',
+                      padding: '13px 18px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      fontSize: '15px',
+                      fontWeight: isSelected ? 700 : 500,
+                      color: isSelected ? 'var(--color-primary)' : 'inherit',
+                      cursor: 'pointer',
+                      boxShadow: 'var(--shadow-card)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    <span>{dusun}</span>
+                    <ArrowRight size={16} opacity={isSelected ? 1 : 0.4} />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div
             style={{
+              height: '380px',
               borderRadius: '16px',
               overflow: 'hidden',
               boxShadow: 'var(--shadow-card)',
             }}
           >
-            <img
-              src={mapPohwates}
-              alt="Peta Wilayah Desa Pohwates, Kec. Kepohbaru, Kab. Bojonegoro"
-              style={{
-                width: '100%',
-                height: 'auto',
-                display: 'block',
-              }}
-            />
+            <PohwatesAreaMap selectedDusun={selectedDusun} umkmList={activeUmkmList} />
           </div>
         </div>
       </section>
