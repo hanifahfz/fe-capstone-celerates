@@ -42,9 +42,9 @@ export default function Footer() {
           <div>
             <h4 className="footer-title">Pusat Bantuan</h4>
             <ul className="footer-list">
-              <li><Link to="/tentang">Panduan</Link></li>
-              <li><Link to="/kontak">FAQ</Link></li>
-              <li><Link to="/tentang">Syarat &amp; Ketentuan</Link></li>
+              <li><Link to="/panduan">Panduan</Link></li>
+              <li><Link to="/faq">FAQ</Link></li>
+              <li><Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link></li>
             </ul>
           </div>
         </div>

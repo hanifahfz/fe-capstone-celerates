@@ -3,6 +3,9 @@ import { Routes, Route } from 'react-router-dom';
 import PublicLayout from '../components/layout/PublicLayout';
 import AdminLayout from '../components/layout/AdminLayout';
 import { LoadingSpinner } from '../components/ui/StateFeedback';
+import PanduanPage from '../pages/public/PanduanPage';
+import FaqPage from '../pages/public/FaqPage';
+import SyaratKetentuanPage from '../pages/public/SyaratKetentuanPage';
 
 // Lazy Loading setiap halaman untuk Fast Page Rendering
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
@@ -40,6 +43,9 @@ export default function AppRoutes() {
           <Route path="/umkm/:id" element={<DetailUmkmPage />} />
           <Route path="/tentang" element={<TentangPage />} />
           <Route path="/kontak" element={<KontakPage />} />
+          <Route path="/panduan" element={<PanduanPage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/syarat-ketentuan" element={<SyaratKetentuanPage />} />
         </Route>
 
         {/* Halaman User tanpa Footer */}
