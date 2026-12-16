@@ -22,6 +22,7 @@ export default function DashboardAdminPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [verifyTarget, setVerifyTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [processingId, setProcessingId] = useState(null);
 
@@ -54,11 +55,13 @@ export default function DashboardAdminPage() {
     currentPage * itemsPerPage
   );
 
-  const handleVerify = async (item) => {
-    setProcessingId(item.id);
+  const confirmVerify = async () => {
+    if (!verifyTarget) return;
+    setProcessingId(verifyTarget.id);
     try {
-      await verifyUmkm(item.id);
-      showToast(`UMKM "${item.namaUsaha}" berhasil diverifikasi menjadi Aktif.`);
+      await verifyUmkm(verifyTarget.id);
+      showToast(`UMKM "${verifyTarget.namaUsaha}" berhasil diverifikasi menjadi Aktif.`);
+      setVerifyTarget(null);
     } catch (err) {
       showToast(err.message || 'Gagal memverifikasi UMKM.', 'error');
     } finally {
@@ -243,7 +246,7 @@ export default function DashboardAdminPage() {
                             variant="peach"
                             size="sm"
                             disabled={isProcessing}
-                            onClick={() => handleVerify(item)}
+                            onClick={() => setVerifyTarget(item)}
                             style={{
                               backgroundColor: '#F0AE74',
                               color: '#7A3810',
@@ -285,10 +288,42 @@ export default function DashboardAdminPage() {
         label="Data UMKM"
       />
 
+      {/* Modal Konfirmasi Verifikasi */}
+      <Modal
+        isOpen={Boolean(verifyTarget)}
+        onClose={() => {
+          if (!processingId) setVerifyTarget(null);
+        }}
+        title="Konfirmasi Verifikasi UMKM"
+      >
+        <p style={{ fontSize: '14px', marginBottom: '20px' }}>
+          Apakah Anda yakin ingin memverifikasi data <strong>{verifyTarget?.namaUsaha}</strong>?
+          Status UMKM akan berubah menjadi <strong>Aktif</strong> dan tampil di katalog publik.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <Button
+            variant="grey"
+            disabled={Boolean(processingId)}
+            onClick={() => setVerifyTarget(null)}
+          >
+            Batal
+          </Button>
+          <Button
+            disabled={Boolean(processingId)}
+            onClick={confirmVerify}
+          >
+            <CheckCircle2 size={16} />{' '}
+            {processingId ? 'Memverifikasi...' : 'Ya, Verifikasi'}
+          </Button>
+        </div>
+      </Modal>
+
       {/* Modal Konfirmasi Hapus */}
       <Modal
         isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!processingId) setDeleteTarget(null);
+        }}
         title="Konfirmasi Hapus UMKM"
       >
         <p style={{ fontSize: '14px', marginBottom: '20px' }}>
@@ -296,7 +331,11 @@ export default function DashboardAdminPage() {
           Tindakan ini tidak dapat dibatalkan.
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-          <Button variant="grey" onClick={() => setDeleteTarget(null)}>
+          <Button
+            variant="grey"
+            disabled={Boolean(processingId)}
+            onClick={() => setDeleteTarget(null)}
+          >
             Batal
           </Button>
           <Button

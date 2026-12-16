@@ -21,9 +21,9 @@ import { sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/StateFeedback';
-import { LocationPickerMap } from '../../components/ui/MapComponents';
+import { LocationPickerMap, CoordinateModal } from '../../components/ui/MapComponents';
 import ProductFormSection from '../../components/umkm/ProductFormSection';
-import { API_BASE_URL } from '../../services/api';
+import api, { API_BASE_URL } from '../../services/api';
 
 const resolveImageUrl = (url) => {
   if (!url) return '';
@@ -97,6 +97,7 @@ export default function EditUmkmPage() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [removeFoto, setRemoveFoto] = useState(false);
   const [products, setProducts] = useState([]);
+  const [isCoordModalOpen, setIsCoordModalOpen] = useState(false);
 
   const [form, setForm] = useState({
     namaUsaha: '',
@@ -568,7 +569,7 @@ export default function EditUmkmPage() {
                   {form.latitude}, {form.longitude}
                 </span>
               </div>
-              <Button type="button" size="sm" onClick={handleGetCurrentLocation}>
+              <Button type="button" size="sm" onClick={() => setIsCoordModalOpen(true)}>
                 Tentukan Titik Koordinat
               </Button>
             </div>
@@ -609,6 +610,17 @@ export default function EditUmkmPage() {
           </div>
         </div>
       </form>
+
+      <CoordinateModal
+        isOpen={isCoordModalOpen}
+        latitude={form.latitude}
+        longitude={form.longitude}
+        onClose={() => setIsCoordModalOpen(false)}
+        onSave={(lat, lng) => {
+          setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+          showToast('Titik koordinat berhasil diperbarui!');
+        }}
+      />
     </div>
   );
 }

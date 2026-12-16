@@ -20,7 +20,7 @@ import { DUSUN_LIST } from '../../data/mockData';
 import { isValidPhone, sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
-import { LocationPickerMap } from '../../components/ui/MapComponents';
+import { LocationPickerMap, CoordinateModal } from '../../components/ui/MapComponents';
 import ProductFormSection from '../../components/umkm/ProductFormSection';
 
 export default function DaftarUmkmPage() {
@@ -35,6 +35,7 @@ export default function DaftarUmkmPage() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [products, setProducts] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [isCoordModalOpen, setIsCoordModalOpen] = useState(false);
 
   const [form, setForm] = useState({
     namaUsaha: '',
@@ -101,7 +102,6 @@ export default function DaftarUmkmPage() {
       return;
     }
 
-    // Validasi hanya jika user menambahkan kartu produk
     for (let i = 0; i < products.length; i += 1) {
       if (!products[i].nama.trim()) {
         showToast(
@@ -410,7 +410,7 @@ export default function DaftarUmkmPage() {
                   {form.latitude}, {form.longitude}
                 </span>
               </div>
-              <Button type="button" size="sm" onClick={handleGetCurrentLocation}>
+              <Button type="button" size="sm" onClick={() => setIsCoordModalOpen(true)}>
                 Tentukan Titik Koordinat
               </Button>
             </div>
@@ -451,6 +451,17 @@ export default function DaftarUmkmPage() {
           </div>
         </div>
       </form>
+
+      <CoordinateModal
+        isOpen={isCoordModalOpen}
+        latitude={form.latitude}
+        longitude={form.longitude}
+        onClose={() => setIsCoordModalOpen(false)}
+        onSave={(lat, lng) => {
+          setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }));
+          showToast('Titik koordinat berhasil diperbarui!');
+        }}
+      />
     </div>
   );
 }
