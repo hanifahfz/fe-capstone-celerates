@@ -361,7 +361,8 @@ export default function BerandaPage() {
                     <div
                       style={{
                         position: 'relative',
-                        height: '195px',
+                        width: '100%',
+                        aspectRatio: '2 / 1',
                         background: 'var(--color-placeholder)',
                         display: 'grid',
                         placeItems: 'center',

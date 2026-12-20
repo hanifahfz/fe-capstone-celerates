@@ -155,12 +155,19 @@ export default function DetailUmkmPage() {
     <div className="container" style={{ maxWidth: '1040px', paddingTop: '36px', paddingBottom: '64px' }}>
       {/* Kartu Utama Foto & Judul */}
       <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: '24px' }}>
-        <div style={{ height: 'clamp(210px, 38vw, 340px)', background: 'var(--color-placeholder)' }}>
+        <div
+          style={{
+            width: '100%',
+            aspectRatio: '2 / 1',
+            background: 'var(--color-placeholder)',
+            overflow: 'hidden',
+          }}
+        >
           {umkm.fotoUrl && (
             <img
               src={umkm.fotoUrl}
               alt={umkm.namaUsaha}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />
           )}
         </div>
@@ -312,9 +319,11 @@ export default function DetailUmkmPage() {
                 <div
                   style={{
                     height: '165px',
-                    background: '#EDF8F0',
-                    display: 'grid',
-                    placeItems: 'center',
+                    background: prod.fotoUrl ? '#FFFFFF' : '#EDF8F0',
+                    borderBottom: '1px solid #EDF3EE',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     overflow: 'hidden',
                   }}
                 >
@@ -322,7 +331,14 @@ export default function DetailUmkmPage() {
                     <img
                       src={prod.fotoUrl}
                       alt={prod.nama}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        display: 'block',
+                      }}
                     />
                   ) : (
                     <Package size={34} color="#7A9381" strokeWidth={1.6} />

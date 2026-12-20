@@ -1,10 +1,25 @@
-import React from 'react';
-import { Package, Plus, Trash2, Upload, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Package, Plus, Trash2, Upload, X, Crop } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import Button from '../ui/Button';
+import ImageCropModal from '../ui/ImageCropModal';
+
+const PRODUCT_ASPECT_OPTIONS = [
+  { label: '1:1 (Kotak)', value: 1 },
+  { label: '4:3', value: 4 / 3 },
+  { label: '16:9 (Lebar)', value: 16 / 9 },
+  { label: 'Sesuai Asli', value: 'original' },
+];
 
 export default function ProductFormSection({ products, onChange, stepNumber = 3 }) {
   const { showToast } = useToast();
+  const [cropState, setCropState] = useState({
+    isOpen: false,
+    index: -1,
+    src: '',
+    fileName: '',
+    mimeType: 'image/jpeg',
+  });
 
   const handleAddProduct = () => {
     if (products.length >= 20) {
@@ -40,6 +55,7 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
 
   const handleUploadPhoto = (index, e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
@@ -51,18 +67,48 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
       return;
     }
 
-    const previewUrl = URL.createObjectURL(file);
+    const sourceUrl = URL.createObjectURL(file);
+    setCropState({
+      isOpen: true,
+      index,
+      src: sourceUrl,
+      fileName: file.name,
+      mimeType: file.type,
+    });
+  };
+
+  const handleOpenRecrop = (index) => {
+    const prod = products[index];
+    if (!prod) return;
+    const src = prod.originalFotoUrl || prod.fotoUrl;
+    if (!src) return;
+    setCropState({
+      isOpen: true,
+      index,
+      src,
+      fileName: prod.originalFileName || prod.fileName || `produk_${index + 1}.jpg`,
+      mimeType: prod.originalMimeType || prod.file?.type || 'image/jpeg',
+    });
+  };
+
+  const handleApplyProductCrop = ({ file, previewUrl }) => {
+    const targetIdx = cropState.index;
     const next = products.map((item, idx) =>
-      idx === index
+      idx === targetIdx
         ? {
             ...item,
             file,
             fileName: file.name,
             fotoUrl: previewUrl,
+            originalFotoUrl: cropState.src,
+            originalFileName: cropState.fileName,
+            originalMimeType: cropState.mimeType,
           }
         : item
     );
     onChange(next);
+    setCropState((prev) => ({ ...prev, isOpen: false }));
+    showToast('Posisi foto produk berhasil diterapkan.');
   };
 
   const handleRemovePhoto = (index) => {
@@ -74,6 +120,9 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
             fileName: '',
             fotoUrl: '',
             rawFotoUrl: '',
+            originalFotoUrl: '',
+            originalFileName: '',
+            originalMimeType: '',
           }
         : item
     );
@@ -250,13 +299,14 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
                           borderRadius: '10px',
                           overflow: 'hidden',
                           border: '1px solid #D7E8DC',
+                          background: '#FFFFFF',
                           flexShrink: 0,
                         }}
                       >
                         <img
                           src={prod.fotoUrl}
                           alt={prod.nama || `Produk ${idx + 1}`}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                         />
                         <button
                           type="button"
@@ -305,6 +355,28 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
                         style={{ display: 'none' }}
                       />
                     </label>
+
+                    {prod.fotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenRecrop(idx)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '10px 14px',
+                          borderRadius: '10px',
+                          background: '#E8F5EC',
+                          border: '1px solid #C6E4CE',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          color: 'var(--color-primary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Crop size={15} /> Atur Posisi
+                      </button>
+                    )}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
                     {prod.fileName || 'Format JPG/PNG, maksimal 5MB'}
@@ -315,6 +387,19 @@ export default function ProductFormSection({ products, onChange, stepNumber = 3 
           ))}
         </div>
       )}
+
+      <ImageCropModal
+        isOpen={cropState.isOpen}
+        imageSrc={cropState.src}
+        fileName={cropState.fileName}
+        mimeType={cropState.mimeType}
+        title="Atur Posisi Foto Produk"
+        subtitle="Geser gambar ke atas/bawah atau perbesar agar tampilan produk terlihat jelas."
+        aspect={1}
+        aspectOptions={PRODUCT_ASPECT_OPTIONS}
+        onCancel={() => setCropState((prev) => ({ ...prev, isOpen: false }))}
+        onApply={handleApplyProductCrop}
+      />
     </div>
   );
 }

@@ -220,15 +220,17 @@ export default function UmkmListPage() {
               <div
                 style={{
                   position: 'relative',
-                  height: '185px',
+                  width: '100%',
+                  aspectRatio: '2 / 1',
                   background: 'var(--color-placeholder)',
+                  overflow: 'hidden',
                 }}
               >
                 {item.fotoUrl && (
                   <img
                     src={item.fotoUrl}
                     alt={item.namaUsaha}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 )}
                 <span

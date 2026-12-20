@@ -5,7 +5,17 @@ const AuthContext = createContext(null);
 
 const resolveImageUrl = (url) => {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+  // Pulihkan otomatis jika localStorage sempat menyimpan URL rusak "https://.../data:image/..."
+  const brokenDataUriMatch = url.match(/^https?:\/\/[^/]+\/(data:image\/.+)$/i);
+  if (brokenDataUriMatch) {
+    return brokenDataUriMatch[1];
+  }
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('blob:') ||
+    url.startsWith('data:')
+  ) {
     return url;
   }
   const cleanPath = url.startsWith('/') ? url : `/${url}`;
@@ -14,13 +24,33 @@ const resolveImageUrl = (url) => {
 
 const normalizeUser = (rawUser) => {
   if (!rawUser) return null;
+  const resolvedAvatar = resolveImageUrl(
+    rawUser.avatar_url ?? rawUser.avatarUrl ?? rawUser.avatar ?? rawUser.foto ?? ''
+  );
   return {
     ...rawUser,
-    noTelepon: rawUser.noTelepon || rawUser.no_telepon || '',
-    avatarUrl: resolveImageUrl(
-      rawUser.avatarUrl || rawUser.avatar_url || rawUser.avatar || rawUser.foto || ''
-    ),
+    noTelepon: rawUser.no_telepon ?? rawUser.noTelepon ?? '',
+    avatarUrl: resolvedAvatar,
   };
+};
+
+const persistUser = (nextUser) => {
+  if (!nextUser) return;
+  try {
+    // Hindari duplikasi string base64 besar pada avatar_url & avatarUrl di localStorage
+    const toStore =
+      nextUser.avatar_url && nextUser.avatar_url === nextUser.avatarUrl
+        ? { ...nextUser, avatar_url: undefined }
+        : nextUser;
+    localStorage.setItem('user', JSON.stringify(toStore));
+  } catch {
+    try {
+      const { avatar_url: _a, avatarUrl: _b, ...slimUser } = nextUser;
+      localStorage.setItem('user', JSON.stringify(slimUser));
+    } catch {
+      // Abaikan jika penyimpanan browser penuh agar state tetap terbarui
+    }
+  }
 };
 
 const extractErrorMessage = (err, fallback) => {
@@ -51,7 +81,7 @@ export function AuthProvider({ children }) {
 
       if (token) localStorage.setItem('token', token);
       if (loggedUser) {
-        localStorage.setItem('user', JSON.stringify(loggedUser));
+        persistUser(loggedUser);
         setUser(loggedUser);
       }
 
@@ -94,9 +124,16 @@ export function AuthProvider({ children }) {
         res.data?.user ||
         (updatedFields instanceof FormData ? user : { ...user, ...updatedFields });
 
-      const updatedUser = normalizeUser({ ...user, ...rawUpdated });
+      const mergedUser = {
+        ...user,
+        ...rawUpdated,
+        ...(rawUpdated?.avatar_url !== undefined && { avatarUrl: rawUpdated.avatar_url }),
+        ...(rawUpdated?.no_telepon !== undefined && { noTelepon: rawUpdated.no_telepon }),
+      };
 
-      localStorage.setItem('user', JSON.stringify(updatedUser));
+      const updatedUser = normalizeUser(mergedUser);
+
+      persistUser(updatedUser);
       setUser(updatedUser);
       return updatedUser;
     } catch (err) {

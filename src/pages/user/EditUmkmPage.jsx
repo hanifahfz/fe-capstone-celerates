@@ -12,6 +12,7 @@ import {
   Compass,
   ArrowLeft,
   CheckCircle2,
+  Crop,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -22,6 +23,7 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/StateFeedback';
 import { LocationPickerMap, CoordinateModal } from '../../components/ui/MapComponents';
+import ImageCropModal from '../../components/ui/ImageCropModal';
 import ProductFormSection from '../../components/umkm/ProductFormSection';
 import api, { API_BASE_URL } from '../../services/api';
 
@@ -95,6 +97,13 @@ export default function EditUmkmPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [rawFotoSource, setRawFotoSource] = useState(null);
+  const [cropModal, setCropModal] = useState({
+    isOpen: false,
+    src: '',
+    fileName: '',
+    mimeType: 'image/jpeg',
+  });
   const [removeFoto, setRemoveFoto] = useState(false);
   const [products, setProducts] = useState([]);
   const [isCoordModalOpen, setIsCoordModalOpen] = useState(false);
@@ -202,13 +211,53 @@ export default function EditUmkmPage() {
     );
   }
 
+  const openCropForFile = (file) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      showToast('Format foto usaha harus JPG atau PNG.', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Ukuran berkas maksimal 5MB.', 'error');
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setCropModal({
+      isOpen: true,
+      src: objectUrl,
+      fileName: file.name,
+      mimeType: file.type,
+    });
+  };
+
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    setSelectedFile(file);
-    setRemoveFoto(false);
-    setForm((prev) => ({ ...prev, fotoUrl: URL.createObjectURL(file) }));
-    showToast('Foto baru berhasil dipilih.');
+    e.target.value = '';
+    openCropForFile(file);
+  };
+
+  const handleDropFile = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    openCropForFile(file);
+  };
+
+  const handleOpenRecrop = () => {
+    if (rawFotoSource?.src) {
+      setCropModal({
+        isOpen: true,
+        src: rawFotoSource.src,
+        fileName: rawFotoSource.fileName,
+        mimeType: rawFotoSource.mimeType,
+      });
+    } else if (form.fotoUrl) {
+      setCropModal({
+        isOpen: true,
+        src: form.fotoUrl,
+        fileName: selectedFile?.name || 'foto_umkm.jpg',
+        mimeType: selectedFile?.type || 'image/jpeg',
+      });
+    }
   };
 
   const handleGetCurrentLocation = () => {
@@ -344,7 +393,8 @@ export default function EditUmkmPage() {
               </div>
               <div
                 style={{
-                  height: '165px',
+                  width: '100%',
+                  aspectRatio: '2 / 1',
                   borderRadius: '12px',
                   background: 'var(--color-bg-input)',
                   overflow: 'hidden',
@@ -359,30 +409,50 @@ export default function EditUmkmPage() {
                   />
                 )}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', gap: '8px' }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {selectedFile?.name || 'foto_umkm.jpg'}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>
+                  {selectedFile?.name || (form.fotoUrl ? 'foto_umkm.jpg' : 'Belum ada foto')}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setRemoveFoto(true);
-                    setForm({ ...form, fotoUrl: '' });
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--color-danger-text)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Trash2 size={14} /> Hapus
-                </button>
+                {form.fotoUrl && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={handleOpenRecrop}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-primary)',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Crop size={14} /> Atur Posisi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedFile(null);
+                        setRawFotoSource(null);
+                        setRemoveFoto(true);
+                        setForm({ ...form, fotoUrl: '' });
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--color-danger-text)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Trash2 size={14} /> Hapus
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -391,8 +461,11 @@ export default function EditUmkmPage() {
                 Ganti / Unggah Foto Tambahan:
               </div>
               <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDropFile}
                 style={{
-                  height: '165px',
+                  width: '100%',
+                  aspectRatio: '2 / 1',
                   borderRadius: '12px',
                   background: 'var(--color-bg-input)',
                   display: 'flex',
@@ -619,6 +692,29 @@ export default function EditUmkmPage() {
         onSave={(lat, lng) => {
           setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }));
           showToast('Titik koordinat berhasil diperbarui!');
+        }}
+      />
+
+      <ImageCropModal
+        isOpen={cropModal.isOpen}
+        imageSrc={cropModal.src}
+        fileName={cropModal.fileName}
+        mimeType={cropModal.mimeType}
+        title="Atur Posisi Foto Usaha"
+        subtitle="Geser gambar ke atas/bawah atau perbesar agar nama & tampilan UMKM terlihat jelas di semua halaman."
+        aspect={2 / 1}
+        onCancel={() => setCropModal((prev) => ({ ...prev, isOpen: false }))}
+        onApply={({ file, previewUrl }) => {
+          setRawFotoSource({
+            src: cropModal.src,
+            fileName: cropModal.fileName,
+            mimeType: cropModal.mimeType,
+          });
+          setSelectedFile(file);
+          setRemoveFoto(false);
+          setForm((prev) => ({ ...prev, fotoUrl: previewUrl }));
+          setCropModal((prev) => ({ ...prev, isOpen: false }));
+          showToast('Posisi foto usaha berhasil diterapkan.');
         }}
       />
     </div>

@@ -12,6 +12,7 @@ import {
   Compass,
   ArrowLeft,
   CheckCircle2,
+  Crop,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -21,6 +22,7 @@ import { isValidPhone, sanitizeInput } from '../../utils/sanitize';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import { LocationPickerMap, CoordinateModal } from '../../components/ui/MapComponents';
+import ImageCropModal from '../../components/ui/ImageCropModal';
 import ProductFormSection from '../../components/umkm/ProductFormSection';
 
 export default function DaftarUmkmPage() {
@@ -33,6 +35,13 @@ export default function DaftarUmkmPage() {
   const alreadyHasUmkm = !isAdmin && Boolean(myUmkm);
 
   const [selectedFile, setSelectedFile] = useState(null);
+  const [rawFotoSource, setRawFotoSource] = useState(null);
+  const [cropModal, setCropModal] = useState({
+    isOpen: false,
+    src: '',
+    fileName: '',
+    mimeType: 'image/jpeg',
+  });
   const [products, setProducts] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [isCoordModalOpen, setIsCoordModalOpen] = useState(false);
@@ -55,16 +64,53 @@ export default function DaftarUmkmPage() {
     return <Navigate to="/umkm-saya" replace />;
   }
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
+  const openCropForFile = (file) => {
     if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      showToast('Format foto usaha harus JPG atau PNG.', 'error');
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       showToast('Ukuran berkas maksimal 5MB.', 'error');
       return;
     }
-    setSelectedFile(file);
-    setForm((prev) => ({ ...prev, fotoUrl: URL.createObjectURL(file) }));
-    showToast('Foto usaha berhasil dipilih.');
+    const objectUrl = URL.createObjectURL(file);
+    setCropModal({
+      isOpen: true,
+      src: objectUrl,
+      fileName: file.name,
+      mimeType: file.type,
+    });
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    openCropForFile(file);
+  };
+
+  const handleDropFile = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    openCropForFile(file);
+  };
+
+  const handleOpenRecrop = () => {
+    if (rawFotoSource?.src) {
+      setCropModal({
+        isOpen: true,
+        src: rawFotoSource.src,
+        fileName: rawFotoSource.fileName,
+        mimeType: rawFotoSource.mimeType,
+      });
+    } else if (form.fotoUrl) {
+      setCropModal({
+        isOpen: true,
+        src: form.fotoUrl,
+        fileName: selectedFile?.name || 'foto_umkm.jpg',
+        mimeType: selectedFile?.type || 'image/jpeg',
+      });
+    }
   };
 
   const handleGetCurrentLocation = () => {
@@ -199,6 +245,8 @@ export default function DaftarUmkmPage() {
           </div>
 
           <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDropFile}
             style={{
               background: 'var(--color-bg-input)',
               borderRadius: '14px',
@@ -207,17 +255,28 @@ export default function DaftarUmkmPage() {
             }}
           >
             {form.fotoUrl ? (
-              <img
-                src={form.fotoUrl}
-                alt="Preview Usaha"
+              <div
                 style={{
-                  maxWidth: '100%',
-                  maxHeight: '200px',
+                  width: '100%',
+                  maxWidth: '380px',
+                  aspectRatio: '2 / 1',
                   borderRadius: '12px',
-                  marginBottom: '14px',
-                  objectFit: 'cover',
+                  overflow: 'hidden',
+                  margin: '0 auto 14px',
+                  background: 'var(--color-placeholder)',
                 }}
-              />
+              >
+                <img
+                  src={form.fotoUrl}
+                  alt="Preview Usaha"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+              </div>
             ) : (
               <div
                 style={{
@@ -239,19 +298,26 @@ export default function DaftarUmkmPage() {
               Pilih Foto Usaha
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', margin: '4px 0 14px' }}>
-              Tarik &amp; letakkan foto di sini, atau klik tombol untuk menjelajah berkas galeri
-              ponsel / komputer Anda.
+              Tarik &amp; letakkan foto di sini, atau klik tombol untuk memilih lalu atur posisi
+              gambar agar nama &amp; tampilan usaha terlihat jelas.
             </p>
 
-            <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
-              <Upload size={15} /> Unggah Berkas
-              <input
-                type="file"
-                accept="image/png, image/jpeg"
-                onChange={handleFileUpload}
-                style={{ display: 'none' }}
-              />
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
+                <Upload size={15} /> {form.fotoUrl ? 'Ganti Foto' : 'Unggah Berkas'}
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {form.fotoUrl && (
+                <Button type="button" variant="soft" size="sm" onClick={handleOpenRecrop}>
+                  <Crop size={15} /> Atur Posisi
+                </Button>
+              )}
+            </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '8px' }}>
               Format JPG/PNG, maksimal 5MB
             </div>
@@ -460,6 +526,28 @@ export default function DaftarUmkmPage() {
         onSave={(lat, lng) => {
           setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }));
           showToast('Titik koordinat berhasil diperbarui!');
+        }}
+      />
+
+      <ImageCropModal
+        isOpen={cropModal.isOpen}
+        imageSrc={cropModal.src}
+        fileName={cropModal.fileName}
+        mimeType={cropModal.mimeType}
+        title="Atur Posisi Foto Usaha"
+        subtitle="Geser gambar ke atas/bawah atau perbesar agar nama & tampilan UMKM terlihat jelas di semua halaman."
+        aspect={2 / 1}
+        onCancel={() => setCropModal((prev) => ({ ...prev, isOpen: false }))}
+        onApply={({ file, previewUrl }) => {
+          setRawFotoSource({
+            src: cropModal.src,
+            fileName: cropModal.fileName,
+            mimeType: cropModal.mimeType,
+          });
+          setSelectedFile(file);
+          setForm((prev) => ({ ...prev, fotoUrl: previewUrl }));
+          setCropModal((prev) => ({ ...prev, isOpen: false }));
+          showToast('Posisi foto usaha berhasil diterapkan.');
         }}
       />
     </div>

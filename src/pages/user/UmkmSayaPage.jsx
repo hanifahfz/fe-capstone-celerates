@@ -222,12 +222,19 @@ export default function UmkmSayaPage() {
       </h1>
 
       <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: '24px' }}>
-        <div style={{ height: 'clamp(200px, 36vw, 320px)', background: 'var(--color-placeholder)' }}>
+        <div
+          style={{
+            width: '100%',
+            aspectRatio: '2 / 1',
+            background: 'var(--color-placeholder)',
+            overflow: 'hidden',
+          }}
+        >
           {myUmkm.fotoUrl && (
             <img
               src={myUmkm.fotoUrl}
               alt={myUmkm.namaUsaha}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />
           )}
         </div>
@@ -411,9 +418,11 @@ export default function UmkmSayaPage() {
                 <div
                   style={{
                     height: '165px',
-                    background: '#EDF8F0',
-                    display: 'grid',
-                    placeItems: 'center',
+                    background: prod.fotoUrl ? '#FFFFFF' : '#EDF8F0',
+                    borderBottom: '1px solid #EDF3EE',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     overflow: 'hidden',
                   }}
                 >
@@ -422,9 +431,11 @@ export default function UmkmSayaPage() {
                       src={prod.fotoUrl}
                       alt={prod.nama}
                       style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
                         width: '100%',
                         height: '100%',
-                        objectFit: 'cover',
+                        objectFit: 'contain',
                         display: 'block',
                       }}
                     />
